@@ -56,14 +56,19 @@ export function pendingStops(state, actor, raw) {
   const recipient = raw.recipient === undefined ? null : allowed(state, raw.recipient, 'recipient', collection.id).id;
   const rows = [];
   for (const item of Object.values(state.releases)) {
-    if (item.collection !== collection.id || !item.invalidated) continue;
+    if (item.collection !== collection.id) continue;
+    // 整单撤回透传的 stop 与范围撤回只为实际领取副本开启的 stop 都进入审核队列。
     const deliveries = Object.entries(item.deliveries).filter(([key, record]) =>
-      (!recipient || key === recipient) && record.stop?.response?.review?.decision !== 'accept');
+      (!recipient || key === recipient) && record.stop &&
+      record.stop.response?.review?.decision !== 'accept');
     if (!deliveries.length) continue;
     rows.push({
-      id: item.id, stoppedAt: item.invalidated.at, cause: item.invalidated.kind,
+      id: item.id,
+      stoppedAt: item.invalidated?.at ?? Math.min(...deliveries.map(([, entry]) => entry.stop.at)),
+      cause: item.invalidated?.kind ?? deliveries[0][1].stop.cause,
+      scope: item.invalidated ? null : deliveries[0][1].stop.scope ?? null,
       outstanding: deliveries.map(([id, entry]) => ({
-        id, status: !entry.stop?.response ? 'waiting' :
+        id, status: !entry.stop.response ? 'waiting' :
           entry.stop.response.review?.decision === 'reject' ? 'needs_evidence' : 'awaiting_review',
       })).sort((a, b) => order(a.id, b.id)),
     });

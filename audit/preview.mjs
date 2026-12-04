@@ -4,6 +4,7 @@ import { grantOf } from '../rights/grants.mjs';
 import { allowed } from '../rights/registry.mjs';
 import { fields, own, pick, requireFact } from '../rights/values.mjs';
 import { selectPage } from './impact.mjs';
+import { previewScopeStop } from './scope-views.mjs';
 
 function selector(state, raw) {
   const kind = pick(raw.kind, ['node', 'grant', 'release'], '停用对象');
@@ -33,6 +34,9 @@ function exposure(release, at) {
 }
 
 export function previewStop(state, actor, raw, at) {
+  if (['scope', 'partial', 'scope-withdrawal', 'partial-withdrawal', 'revocation'].includes(raw.kind)) {
+    return previewScopeStop(state, actor, raw, at);
+  }
   fields(raw, ['kind', 'id'], ['limit', 'after']);
   const target = selector(state, raw);
   allowed(state, actor, 'steward', target.collection);

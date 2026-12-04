@@ -6,6 +6,7 @@ import { holdNode, recoverNode } from '../lineage/holds.mjs';
 import { approveRelease, invalidateMatching, proposeRelease, publishRelease, withdrawRelease } from '../distribution/outbox.mjs';
 import { collect, confirmCollection, acknowledgeStop, reviewStop, resubmitStop } from '../distribution/receipts.mjs';
 import { processExpired } from '../distribution/expiration.mjs';
+import { processScopeWithdrawals, scheduleScopeWithdrawal } from '../rights/scope-withdrawals.mjs';
 
 function withdraw(state, actor, raw, context) {
   const id = withdrawGrant(state, actor, raw, context);
@@ -29,6 +30,23 @@ const handlers = {
   'publish-release': publishRelease, 'withdraw-release': withdrawRelease,
   collect, 'confirm-collection': confirmCollection,
   'ack-stop': acknowledgeStop, 'review-stop': reviewStop, 'resubmit-stop': resubmitStop, 'process-expired': processExpired,
+  // 有生效时间的部分撤回（按来源、用途、接收小组、原始/派生使用定范围）及其到期批处理。
+  'schedule-scope-withdrawal': scheduleScopeWithdrawal,
+  'schedule-partial-withdrawal': scheduleScopeWithdrawal,
+  'scope-withdrawal': scheduleScopeWithdrawal,
+  'scope-revoke': scheduleScopeWithdrawal,
+  'revoke-scope': scheduleScopeWithdrawal,
+  'withdraw-scope': scheduleScopeWithdrawal,
+  'withdraw-partial': scheduleScopeWithdrawal,
+  'partial-withdrawal': scheduleScopeWithdrawal,
+  'partial-revoke': scheduleScopeWithdrawal,
+  'process-scope-withdrawals': processScopeWithdrawals,
+  'process-scope-withdrawal': processScopeWithdrawals,
+  'process-scope-revocations': processScopeWithdrawals,
+  'process-partial-withdrawals': processScopeWithdrawals,
+  'process-partial-revocations': processScopeWithdrawals,
+  'activate-scope-withdrawals': processScopeWithdrawals,
+  'activate-scope-withdrawal': processScopeWithdrawals,
 };
 
 export function apply(previous, entry) {
@@ -42,7 +60,7 @@ export function apply(previous, entry) {
     const registry = loadRegistry(operation.registry);
     const state = {
       at: now, registry, nodes: {}, grants: {}, holds: {}, holdHistory: {},
-      recoveryProofs: {}, releases: {},
+      recoveryProofs: {}, releases: {}, scopeRevocations: {},
     };
     globalAudit(state, actor);
     return { state, answer: { status: 'initialized', collections: Object.keys(registry.collections).length } };

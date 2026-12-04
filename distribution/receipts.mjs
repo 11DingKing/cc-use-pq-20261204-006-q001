@@ -2,6 +2,7 @@ import { nodeOf } from '../lineage/nodes.mjs';
 import { recheck } from '../lineage/vetting.mjs';
 import { allowed } from '../rights/registry.mjs';
 import { clock, digest, fields, hash, id, own, pick, requireFact, text } from '../rights/values.mjs';
+import { scopeBlocksFor } from '../rights/scope-withdrawals.mjs';
 import { releaseOf, releaseStatus } from './outbox.mjs';
 
 export function packet(state, item, recipient) {
@@ -18,8 +19,10 @@ export function packet(state, item, recipient) {
 
 function accessible(state, item, actor, at) {
   allowed(state, actor, 'recipient', item.collection);
+  const scopeBlocked = scopeBlocksFor(state, item, actor, at).length > 0;
   requireFact(item.recipients.includes(actor) && releaseStatus(state, item, at) === 'published' &&
-    at >= item.starts && recheck(state, item).ok, 'no_current_access', '发布单当前不可领取');
+    at >= item.starts && recheck(state, item).ok && !scopeBlocked, 'no_current_access',
+  '发布单当前不可领取（含按范围生效的部分撤回）');
 }
 
 export function collect(state, actor, raw, context) {

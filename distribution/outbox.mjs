@@ -78,6 +78,11 @@ export function invalidate(state, item, source, time) {
   if (time >= item.ends && Object.keys(item.deliveries).length === 0) return false;
   item.invalidated = { ...source, at: time };
   for (const record of Object.values(item.deliveries)) {
+    // 范围撤回可能已为该副本开启过停用流程；整单撤回接管时先归档原案例，保留回证与决定顺序。
+    if (record.stop?.scope) {
+      record.stopHistory ??= [];
+      record.stopHistory.push(record.stop);
+    }
     record.stop = { at: time, cause: source.kind, reference: source.reference, response: null };
   }
   return true;

@@ -1,5 +1,6 @@
 import { forms } from '../lineage/nodes.mjs';
 import { allowed, actorOf, purposes } from '../rights/registry.mjs';
+import { recipientCurrent, scopeBlocksFor } from '../rights/scope-withdrawals.mjs';
 import { digest, fields, hash, id, integer, pick, requireFact, vector } from '../rights/values.mjs';
 import { releaseOf, releaseStatus } from './outbox.mjs';
 
@@ -31,7 +32,14 @@ export function checkPacket(state, actor, raw, at) {
   requireFact(record && record.digest === checksum && release.seal === raw.seal && release.purpose === raw.purpose &&
     raw.collection === release.collection && release.ends === raw.ends,
   'packet_origin', '未找到对应发布及接收方的正式记录');
+  const stage = releaseStatus(state, release, at);
+  const scopeBlocks = scopeBlocksFor(state, release, raw.recipient, at);
+  const current = recipientCurrent(state, release, raw.recipient, at);
   return { release: release.id, digest: checksum, recipient: raw.recipient, issued: true,
-    current: releaseStatus(state, release, at) === 'published',
+    issuedAt: record.collected, current, stage, scopeBlocks,
+    notice: record.stop ? {
+      at: record.stop.at, cause: record.stop.cause, reference: record.stop.reference ?? null,
+      scope: record.stop.scope ?? null, response: record.stop.response ?? null,
+    } : null,
     collected: record.collected, confirmed: Boolean(record.verified), stop: record.stop?.response ?? null };
 }

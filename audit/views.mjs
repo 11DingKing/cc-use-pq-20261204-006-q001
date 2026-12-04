@@ -1,6 +1,7 @@
 import { compareRelease, grantInventory, releaseEvidence } from './explain.mjs';
 import { noticeInbox, resolutionHistory } from './recipient.mjs';
 import { previewStop, receiptMatrix } from './preview.mjs';
+import { listScopeWithdrawals, previewScopeWithdrawal } from './scope-views.mjs';
 import { languageCoverage, nextWindow } from '../lineage/scope.mjs';
 import { closure, nodeOf } from '../lineage/nodes.mjs';
 import { scan } from '../lineage/vetting.mjs';
@@ -9,6 +10,7 @@ import { clock, fields, own, requireFact } from '../rights/values.mjs';
 import { download } from '../distribution/receipts.mjs';
 import { intended, releaseOf, releaseStatus } from '../distribution/outbox.mjs';
 import { influence, pendingStops, selectPage } from './impact.mjs';
+import { recipientCurrent } from '../rights/scope-withdrawals.mjs';
 
 function lineage(state, actor, raw) {
   fields(raw, ['node']);
@@ -62,7 +64,8 @@ function myDeliveries(state, actor, raw, at) {
     const delivery = own(item.deliveries, actor) ?? null;
     const status = releaseStatus(state, item, at);
     if (!delivery && status !== 'published') continue;
-    rows.push({ id: item.id, purpose: item.purpose, status, delivery, ends: item.ends });
+    rows.push({ id: item.id, purpose: item.purpose, status,
+      current: recipientCurrent(state, item, actor, at), delivery, ends: item.ends });
   }
   return { recipient: actor, ...selectPage(rows, raw) };
 }
@@ -80,6 +83,18 @@ const views = { lineage, coverage, detail, releases, influence, 'pending-stops':
   'next-window': nextWindow, 'language-coverage': languageCoverage,
   'preview-stop': previewStop, 'receipt-matrix': receiptMatrix, 'release-evidence': releaseEvidence, 'compare-releases': compareRelease,
   'grant-inventory': grantInventory, 'notice-inbox': noticeInbox, 'resolution-history': resolutionHistory,
+  'preview-scope-withdrawal': previewScopeWithdrawal,
+  'preview-partial-withdrawal': previewScopeWithdrawal,
+  'preview-scope': previewScopeWithdrawal,
+  'scope-preview': previewScopeWithdrawal,
+  'scope-withdrawal-preview': previewScopeWithdrawal,
+  'scope-withdrawal-detail': previewScopeWithdrawal,
+  'partial-withdrawal-preview': previewScopeWithdrawal,
+  'scope-withdrawals': listScopeWithdrawals,
+  'scope-withdrawal-list': listScopeWithdrawals,
+  'partial-withdrawals': listScopeWithdrawals,
+  'partial-revocations': listScopeWithdrawals,
+  'scope-revocations': listScopeWithdrawals,
 };
 
 export function query(state, actor, raw, atValue, { historical = false } = {}) {

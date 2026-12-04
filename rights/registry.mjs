@@ -56,6 +56,13 @@ export function allowed(state, actor, role, collection) {
   return subject;
 }
 
+export function allowedRoles(state, actor, collection, roles) {
+  const subject = actorOf(state, actor);
+  requireFact(subject.collections.includes(collection) && roles.some((role) => subject.roles.includes(role)),
+    'actor_scope', '人员无此资料集的操作权');
+  return subject;
+}
+
 export function globalAudit(state, actor) {
   const subject = actorOf(state, actor);
   requireFact(subject.roles.includes('auditor') &&

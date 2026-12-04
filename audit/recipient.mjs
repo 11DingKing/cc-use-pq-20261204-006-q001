@@ -22,7 +22,8 @@ export function noticeInbox(state, actor, raw) {
     const stage = status(copy.stop);
     if (!wanted || wanted === stage) {
       rows.push({ id: item.id, issued: copy.collected, digest: copy.digest, status: stage,
-        cause: copy.stop.cause, notified: copy.stop.at, reference: copy.stop.response?.reference ?? null });
+        cause: copy.stop.cause, notified: copy.stop.at, reference: copy.stop.response?.reference ?? null,
+        scope: copy.stop.scope ?? null });
     }
   }
   return { collection: group.id, ...selectPage(rows, raw) };
